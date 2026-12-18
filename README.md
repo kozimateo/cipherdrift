@@ -1,5 +1,6 @@
-<h1 align="center">Cipher<i>drift</i></h1>
-<p align="center"><b>Every algorithm in your code, and how long it has left.</b><br>Crypto inventory, post-quantum readiness and a crypto-agility score for any codebase. CLI, web console, CycloneDX CBOM and SARIF for GitHub code scanning.</p>
+![Cipherdrift](docs/cover.jpg)
+
+<p><b>Every algorithm in your code, and how long it has left.</b><br>Crypto inventory, post-quantum readiness and a crypto-agility score for any codebase. CLI, web console, CycloneDX CBOM and SARIF for GitHub code scanning.</p>
 
 ![Cipherdrift report: agility score, risk mix and quantum clock](docs/hero.webp)
 

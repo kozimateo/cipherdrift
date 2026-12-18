@@ -1,15 +1,16 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cipherdrift · crypto readiness audit</title><meta name="theme-color" content="#f3f1ea">
-<link rel="stylesheet" href="/static/cipherdrift.css"></head>
+<link rel="stylesheet" href="/static/kit.css"><link rel="stylesheet" href="/static/cipherdrift.css"></head>
 <body>
-<header class="mast"><div class="wrap"><a class="wm" href="/">Cipher<span>drift</span></a><span class="ed">Crypto inventory · post-quantum readiness · agility</span></div></header>
+<header class="bs-head"><a class="wm" href="/">Cipherdrift</a><span class="what">Crypto inventory · post-quantum readiness</span></header>
 <main class="wrap">
   <section class="intro">
+    <p class="eyebrow">Crypto-agility audit</p>
     <h1>Every algorithm in your code, and how long it has left.</h1>
     <p class="lede">Point Cipherdrift at a folder or a public repository. It finds every hash, cipher, key exchange, signature, TLS setting and hard-coded secret, says which are broken today and which a quantum computer will break, scores how quickly you could swap them, and writes the migration plan.</p>
     <form id="f" class="scan"><input id="t" placeholder="/path/to/repo  or  https://github.com/org/repo" autocomplete="off" spellcheck="false">
-      <button>Scan</button><button type="button" class="ghost" id="sample">Scan the sample app</button></form>
+      <button class="primary">Scan</button><button type="button" id="sample">Scan the sample app</button></form>
     <p id="log" class="log"></p>
   </section>
 
@@ -18,7 +19,7 @@
       <div class="score"><svg viewBox="0 0 200 116" aria-hidden="true"><path class="trk" d="M14 104a86 86 0 0 1 172 0"/><path id="arc" class="val" d="M14 104a86 86 0 0 1 172 0"/></svg>
         <b id="sc">0</b><span>agility / 100</span></div>
       <div class="meta"><h2 id="nm"></h2><p id="sub" class="muted"></p><div class="bar" id="bar"></div><ul class="legend" id="lg"></ul>
-        <div class="exp"><button class="ghost" data-x="cbom">CBOM (CycloneDX 1.6)</button><button class="ghost" data-x="sarif">SARIF</button><button class="ghost" data-x="json">JSON</button></div></div>
+        <div class="exp"><button class="sm" data-x="cbom">CBOM (CycloneDX 1.6)</button><button class="sm" data-x="sarif">SARIF</button><button class="sm" data-x="json">JSON</button></div></div>
     </div>
 
     <h3>Quantum clock</h3>
