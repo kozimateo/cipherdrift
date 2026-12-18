@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cipherdrift · crypto readiness audit</title><meta name="theme-color" content="#f3f1ea">
+<link rel="stylesheet" href="/static/cipherdrift.css"></head>
+<body>
+<header class="mast"><div class="wrap"><a class="wm" href="/">Cipher<span>drift</span></a><span class="ed">Crypto inventory · post-quantum readiness · agility</span></div></header>
+<main class="wrap">
+  <section class="intro">
+    <h1>Every algorithm in your code, and how long it has left.</h1>
+    <p class="lede">Point Cipherdrift at a folder or a public repository. It finds every hash, cipher, key exchange, signature, TLS setting and hard-coded secret, says which are broken today and which a quantum computer will break, scores how quickly you could swap them, and writes the migration plan.</p>
+    <form id="f" class="scan"><input id="t" placeholder="/path/to/repo  or  https://github.com/org/repo" autocomplete="off" spellcheck="false">
+      <button>Scan</button><button type="button" class="ghost" id="sample">Scan the sample app</button></form>
+    <p id="log" class="log"></p>
+  </section>
+
+  <section id="out" hidden>
+    <div class="head">
+      <div class="score"><svg viewBox="0 0 200 116" aria-hidden="true"><path class="trk" d="M14 104a86 86 0 0 1 172 0"/><path id="arc" class="val" d="M14 104a86 86 0 0 1 172 0"/></svg>
+        <b id="sc">0</b><span>agility / 100</span></div>
+      <div class="meta"><h2 id="nm"></h2><p id="sub" class="muted"></p><div class="bar" id="bar"></div><ul class="legend" id="lg"></ul>
+        <div class="exp"><button class="ghost" data-x="cbom">CBOM (CycloneDX 1.6)</button><button class="ghost" data-x="sarif">SARIF</button><button class="ghost" data-x="json">JSON</button></div></div>
+    </div>
+
+    <h3>Quantum clock</h3>
+    <div class="clock"><div class="ln"></div>
+      <i style="left:4%"><b>Today</b><span>Harvest now, decrypt later: recorded RSA/ECC traffic is already at risk.</span></i>
+      <i style="left:38%"><b>2030</b><span>NIST IR 8547: 112-bit RSA and ECC deprecated.</span></i>
+      <i style="left:72%"><b>2035</b><span>RSA, ECDSA, ECDH and DH disallowed for federal systems.</span></i></div>
+    <p class="muted small" id="qnote"></p>
+
+    <h3>Migration plan</h3>
+    <div class="tw"><table id="plan"></table></div>
+
+    <div class="two">
+      <div><h3>Findings</h3><div class="filters" id="flt"></div><div id="fl"></div></div>
+      <aside><h3>Crypto libraries</h3><ul id="deps" class="plain"></ul><h3>Languages</h3><ul id="langs" class="plain"></ul>
+        <h3>What the score means</h3><p class="small muted">100 = no broken or quantum-vulnerable crypto in production code and every algorithm chosen in one place. Points come off for broken algorithms, quantum-vulnerable key exchange and signatures, weak settings, the same algorithm hard-coded across many files, and risky crypto outside a config or crypto module. Post-quantum use earns points back.</p></aside>
+    </div>
+  </section>
+</main>
+<footer class="wrap foot">Cipherdrift runs locally. Comments, docstrings and tests are listed but not scored. A finding is a lead, not a verdict: confirm in context.</footer>
+<script>
+const $ = s => document.querySelector(s); let R = null, filt = "all";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RISK = { broken: "Broken now", quantum: "Quantum-vulnerable", weak: "Weak", ok: "Modern", pqc: "Post-quantum" };
+$("#f").onsubmit = e => { e.preventDefault(); go($("#t").value.trim()); };
+$("#sample").onclick = () => { $("#t").value = "sample"; go("sample"); };
+async function go(target) {
+  if (!target) return; $("#log").textContent = "scanning…"; $("#log").className = "log";
+  const { job } = await (await fetch("/api/scan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ target }) })).json();
+  for (;;) { await new Promise(r => setTimeout(r, 500)); const j = await (await fetch("/api/job/" + job)).json(); $("#log").textContent = j.log.join(" · ");
+    if (j.state === "done") { R = j.result; draw(); break; } if (j.state === "error") { $("#log").textContent = j.error; $("#log").className = "log bad"; break; } }
+}
+function draw() {
+  $("#out").hidden = false; const c = R.counts;
+  $("#sc").textContent = R.score; const L = 270.2; $("#arc").style.strokeDasharray = `${L * R.score / 100} ${L}`;
+  $("#arc").style.stroke = R.score >= 75 ? "var(--ok)" : R.score >= 45 ? "var(--weak)" : "var(--broken)";
+  $("#nm").textContent = R.name; $("#sub").textContent = `${R.files} files · ${R.findings.length} crypto uses · ${R.plan.length} things to migrate`;
+  const tot = R.findings.length || 1, ks = ["broken", "quantum", "weak", "ok", "pqc"];
+  $("#bar").innerHTML = ks.map(k => c[k] ? `<i class="${k}" style="flex:${c[k]}" title="${RISK[k]}: ${c[k]}"></i>` : "").join("");
+  $("#lg").innerHTML = ks.filter(k => c[k]).map(k => `<li><i class="${k}"></i>${RISK[k]} <b>${c[k]}</b></li>`).join("");
+  const q = R.plan.filter(p => p.risk === "quantum").reduce((a, p) => a + p.uses, 0);
+  $("#qnote").textContent = q ? `${q} production uses of quantum-vulnerable public-key crypto need a post-quantum plan.` : "No quantum-vulnerable public-key crypto found in production code.";
+  $("#plan").innerHTML = `<tr><th>Risk</th><th>Algorithm</th><th>Uses</th><th>Effort</th><th>Replace with</th><th>By</th></tr>` + (R.plan.map(p =>
+    `<tr><td><span class="tag ${p.risk}">${RISK[p.risk]}</span></td><td><b>${esc(p.algorithm)}</b><div class="files">${p.files.slice(0, 4).map(esc).join(", ")}${p.files.length > 4 ? " …" : ""}</div></td><td class="n">${p.uses}</td><td class="n">${p.effort}</td><td>${esc(p.replace_with)}</td><td class="small">${esc(p.deadline)}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Nothing to migrate.</td></tr>`);
+  $("#flt").innerHTML = ["all", ...ks.filter(k => c[k])].map(k => `<button data-k="${k}" class="${k === filt ? "on" : ""}">${k === "all" ? "All" : RISK[k]}</button>`).join("");
+  $("#flt").querySelectorAll("button").forEach(b => b.onclick = () => { filt = b.dataset.k; draw(); });
+  const by = {}; R.findings.filter(f => filt === "all" || f.risk === filt).forEach(f => (by[f.file] ||= []).push(f));
+  $("#fl").innerHTML = Object.entries(by).map(([file, fs]) => `<details open><summary><span class="mono">${esc(file)}</span><span class="muted">${fs.length}</span></summary>` +
+    fs.map(f => `<div class="fd"><span class="tag ${f.risk}">${RISK[f.risk]}</span><b>${esc(f.algorithm)}</b><span class="muted small">line ${f.line}${f.comment ? " · comment" : f.test_code ? " · test" : ""}</span>
+      <pre>${esc(f.snippet)}</pre>${f.fix ? `<p class="fix">→ ${esc(f.fix)}</p>` : ""}</div>`).join("") + `</details>`).join("");
+  $("#deps").innerHTML = R.deps.map(d => `<li>${esc(d.library)} <span class="muted small">${esc(d.manifest)}</span></li>`).join("") || "<li class='muted'>none detected</li>";
+  $("#langs").innerHTML = Object.entries(R.languages).map(([k, v]) => `<li>${esc(k)} <span class="muted">${v}</span></li>`).join("");
+}
+document.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { if (!R) return; const k = b.dataset.x;
+  const d = k === "json" ? { ...R, cbom: undefined, sarif: undefined } : R[k]; const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: "application/json" })); a.download = `${R.name}.${k === "cbom" ? "cbom.json" : k === "sarif" ? "sarif" : "json"}`; a.click(); });
+</script>
+</body></html>

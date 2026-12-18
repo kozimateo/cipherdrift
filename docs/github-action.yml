@@ -1,0 +1,16 @@
+# Copy to .github/workflows/cipherdrift.yml in the repository you want to scan.
+name: cipherdrift
+on: [push, pull_request]
+permissions: { contents: read, security-events: write }
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install git+https://github.com/kozimateo/cipherdrift
+      - run: cipherdrift scan . --sarif cipherdrift.sarif --cbom cbom.json --fail-on broken
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with: { sarif_file: cipherdrift.sarif }
