@@ -1,4 +1,4 @@
-![Cipherdrift](docs/cover.jpg)
+![Cipherdrift](docs/cover.svg)
 
 <p><b>Every algorithm in your code, and how long it has left.</b><br>Crypto inventory, post-quantum readiness and a crypto-agility score for any codebase. CLI, web console, CycloneDX CBOM and SARIF for GitHub code scanning.</p>
 
